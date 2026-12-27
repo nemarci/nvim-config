@@ -49,7 +49,7 @@ require('lazy').setup({
       'williamboman/mason-lspconfig.nvim',
 
       -- Additional lua configuration, makes nvim stuff amazing!
-      'folke/neodev.nvim',
+      { 'folke/lazydev.nvim', ft = 'lua', opts = {} },
     },
   },
   {
@@ -130,14 +130,14 @@ require('lazy').setup({
   {
     -- Highlight, edit, and navigate code
     'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    lazy = false,
+    build = ':TSUpdate',
     dependencies = {
-      'nvim-treesitter/nvim-treesitter-textobjects',
+      { 'nvim-treesitter/nvim-treesitter-textobjects', branch = 'main' },
       'nvim-treesitter/nvim-treesitter-context',
-      'p00f/nvim-ts-rainbow',
+      'HiPhish/rainbow-delimiters.nvim',
     },
-    config = function()
-      pcall(require('nvim-treesitter.install').update { with_sync = true })
-    end,
   },
   -- NOTE: Next Step on Your Neovim Journey: Add/Configure additional "plugins" for kickstart
   --       These are some example plugins that I've included in the kickstart repository.
@@ -147,17 +147,19 @@ require('lazy').setup({
 
   'mbbill/undotree',
   'kyazdani42/nvim-web-devicons',
-  'simrat39/rust-tools.nvim',
+  -- Configured through `vim.g.rustaceanvim` in `mn.rust`; it starts rust-analyzer by itself
+  { 'mrcjkb/rustaceanvim', lazy = false },
   {
     'saecki/crates.nvim',
     dependencies = { 'nvim-lua/plenary.nvim' },
     config = function()
       require('crates').setup {
-        completion = {
-          cmp = {
-            enabled = true,
-          }
-        }
+        lsp = {
+          enabled = true,
+          actions = true,
+          completion = true,
+          hover = true,
+        },
       }
     end,
   },

@@ -17,7 +17,8 @@ return {
     'rcarriga/nvim-dap-ui',
 
     -- Installs the debug adapters for you
-    'williamboman/mason.nvim',
+    -- NOTE: Must be set up before mason-nvim-dap, which looks up the adapters in mason's PATH
+    { 'williamboman/mason.nvim', opts = {} },
     'jay-babu/mason-nvim-dap.nvim',
 
     -- Add your own debuggers here
@@ -30,7 +31,9 @@ return {
     require('mason-nvim-dap').setup {
       -- Makes a best effort to setup the various debuggers with
       -- reasonable debug configurations
-      automatic_setup = true,
+      -- You can provide additional configuration to the handlers,
+      -- see mason-nvim-dap README for more information
+      handlers = {},
 
       -- You'll need to check that you have the required things installed
       -- online, please don't ask me how to install them :)
@@ -39,10 +42,6 @@ return {
         'codelldb',
       },
     }
-
-    -- You can provide additional configuration to the handlers,
-    -- see mason-nvim-dap README for more information
-    require('mason-nvim-dap').setup()
 
     -- Basic debugging keymaps, feel free to change to your liking!
     vim.keymap.set('n', '<F5>', dap.continue)
