@@ -8,6 +8,66 @@ require('nvim-treesitter').install { 'bash', 'c', 'cpp', 'go', 'lua', 'markdown'
 -- Languages for which treesitter based indentation is disabled
 local indent_disabled = { python = true }
 
+-- You can use the capture groups defined in textobjects.scm
+local textobject_keymaps = {
+  select_textobject = {
+    ['aa'] = '@parameter.outer',
+    ['ia'] = '@parameter.inner',
+    ['af'] = '@function.outer',
+    ['if'] = '@function.inner',
+    ['ac'] = '@class.outer',
+    ['ic'] = '@class.inner',
+  },
+  goto_next_start = {
+    [']m'] = '@function.outer',
+    [']]'] = '@class.outer',
+  },
+  goto_next_end = {
+    [']M'] = '@function.outer',
+    [']['] = '@class.outer',
+  },
+  goto_previous_start = {
+    ['[m'] = '@function.outer',
+    ['[['] = '@class.outer',
+  },
+  goto_previous_end = {
+    ['[M'] = '@function.outer',
+    ['[]'] = '@class.outer',
+  },
+  swap_next = {
+    ['<leader>a'] = '@parameter.inner',
+  },
+  swap_previous = {
+    ['<leader>A'] = '@parameter.inner',
+  },
+}
+
+-- These are local to the buffer, so that they take precedence over the mappings of Neovim's
+-- filetype plugins, and don't hide the builtin motions where there is no matching textobject
+local function set_textobject_keymaps(bufnr, lang)
+  local query = vim.treesitter.query.get(lang, 'textobjects')
+  if not query then
+    return
+  end
+
+  for method, keymaps in pairs(textobject_keymaps) do
+    local module, modes = 'move', { 'n', 'x', 'o' }
+    if method == 'select_textobject' then
+      module, modes = 'select', { 'x', 'o' }
+    elseif vim.startswith(method, 'swap') then
+      module, modes = 'swap', { 'n' }
+    end
+
+    for keys, capture in pairs(keymaps) do
+      if vim.list_contains(query.captures, capture:sub(2)) then
+        vim.keymap.set(modes, keys, function()
+          require('nvim-treesitter-textobjects.' .. module)[method](capture, 'textobjects')
+        end, { buffer = bufnr, desc = method:gsub('_', ' ') .. ' ' .. capture })
+      end
+    end
+  end
+end
+
 vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('mn-treesitter', { clear = true }),
   callback = function(args)
@@ -25,13 +85,15 @@ vim.api.nvim_create_autocmd('FileType', {
     if not indent_disabled[lang] and vim.treesitter.query.get(lang, 'indents') then
       vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
     end
+
+    set_textobject_keymaps(args.buf, lang)
   end,
 })
 
 -- Incremental selection, using the mappings built into Neovim (see `:help v_an`)
 vim.keymap.set('n', '<c-space>', 'van', { remap = true, desc = 'Select node' })
 vim.keymap.set('x', '<c-space>', 'an', { remap = true, desc = 'Expand selection to parent node' })
-vim.keymap.set('x', '<M-space>', 'in', { remap = true, desc = 'Shrink selection to child node' })
+vim.keymap.set('x', '<C-S-space>', 'in', { remap = true, desc = 'Shrink selection to child node' })
 
 -- [[ Textobjects ]]
 require('nvim-treesitter-textobjects').setup {
@@ -42,53 +104,6 @@ require('nvim-treesitter-textobjects').setup {
     set_jumps = true, -- whether to set jumps in the jumplist
   },
 }
-
--- You can use the capture groups defined in textobjects.scm
-for keys, query in pairs {
-  ['aa'] = '@parameter.outer',
-  ['ia'] = '@parameter.inner',
-  ['af'] = '@function.outer',
-  ['if'] = '@function.inner',
-  ['ac'] = '@class.outer',
-  ['ic'] = '@class.inner',
-} do
-  vim.keymap.set({ 'x', 'o' }, keys, function()
-    require('nvim-treesitter-textobjects.select').select_textobject(query, 'textobjects')
-  end, { desc = 'Select ' .. query })
-end
-
-local moves = {
-  goto_next_start = {
-    [']m'] = '@function.outer',
-    [']]'] = '@class.outer',
-  },
-  goto_next_end = {
-    [']M'] = '@function.outer',
-    [']['] = '@class.outer',
-  },
-  goto_previous_start = {
-    ['[m'] = '@function.outer',
-    ['[['] = '@class.outer',
-  },
-  goto_previous_end = {
-    ['[M'] = '@function.outer',
-    ['[]'] = '@class.outer',
-  },
-}
-for method, keymaps in pairs(moves) do
-  for keys, query in pairs(keymaps) do
-    vim.keymap.set({ 'n', 'x', 'o' }, keys, function()
-      require('nvim-treesitter-textobjects.move')[method](query, 'textobjects')
-    end, { desc = method:gsub('_', ' ') .. ' ' .. query })
-  end
-end
-
-vim.keymap.set('n', '<leader>a', function()
-  require('nvim-treesitter-textobjects.swap').swap_next '@parameter.inner'
-end, { desc = 'Swap with next parameter' })
-vim.keymap.set('n', '<leader>A', function()
-  require('nvim-treesitter-textobjects.swap').swap_previous '@parameter.inner'
-end, { desc = 'Swap with previous parameter' })
 
 require('treesitter-context').setup {
   enable = true,
