@@ -2,8 +2,8 @@
 -- See `:help nvim-treesitter`
 
 -- Add languages to be installed here that you want installed for treesitter
-require('nvim-treesitter').install { 'bash', 'c', 'cpp', 'go', 'lua', 'markdown', 'markdown_inline', 'python', 'regex',
-  'rust', 'tsx', 'typescript', 'vimdoc', 'vim' }
+require('nvim-treesitter').install { 'bash', 'c', 'cpp', 'go', 'json', 'lua', 'markdown', 'markdown_inline', 'python',
+  'regex', 'rust', 'toml', 'tsx', 'typescript', 'typst', 'vimdoc', 'vim' }
 
 -- Languages for which treesitter based indentation is disabled
 local indent_disabled = { python = true }
